@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aptab Mod Control</title><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><div class="brand"><span class="mark">A</span><div><b>APTAB</b><small>MOD CONTROL</small></div></div><span class="pill" id="connection">Connecting…</span></header>
+<main>
+<section class="hero"><p class="eyebrow">MINECRAFT CLIENT MANAGEMENT</p><h1>Control your mods.<br><em>Globally.</em></h1><p class="sub">One dashboard for supported mod integrations across connected players.</p></section>
+<section class="panel global">
+  <div><p class="eyebrow">GLOBAL CONTROL</p><h2 id="globalText">Loading…</h2><p class="muted" id="updated">Waiting for server state</p></div>
+  <button id="globalBtn" disabled>Loading</button>
+</section>
+<section class="stats">
+ <article><small>CONNECTED PLAYERS</small><strong id="players">—</strong></article>
+ <article><small>REGISTERED MODS</small><strong id="modsCount">—</strong></article>
+ <article><small>ADAPTERS READY</small><strong id="ready">—</strong></article>
+</section>
+<section class="panel"><div class="sectionhead"><div><p class="eyebrow">MANAGED MODS</p><h2>Mod registry</h2></div></div><div id="modList" class="modlist">Loading…</div></section>
+<section class="panel"><p class="eyebrow">CONNECTED CLIENTS</p><h2>Player status</h2><div id="clientList" class="clientlist">No clients connected yet.</div></section>
+<section class="panel admin"><p class="eyebrow">ADMIN ACCESS</p><h2>Authorize dashboard</h2><p class="muted">Your admin token is kept in this browser tab only. Never share it.</p><div class="authrow"><input id="token" type="password" placeholder="Paste ADMIN_TOKEN"><button id="saveToken">Authorize</button></div><p class="muted" id="authMsg"></p></section>
+<p class="foot">Aptab Mod Control · Created by Arthur Aptabgamer</p>
+</main><script src="/app.js"></script>
+</body></html>
