@@ -1,16 +1,25 @@
 plugins {
-    id 'fabric-loom' version "${loom_version}"
-    id 'maven-publish'
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
+
 version = project.mod_version
 group = project.maven_group
 base { archivesName = project.archives_base_name }
-repositories { }
+
+// Minecraft 26.x is unobfuscated: no mappings block and no remapping.
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    // Add the matching Fabric API artifact for Minecraft 26.2 if required by your environment.
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 }
-java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+
+processResources {
+    def version = project.version
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') { expand 'version': version }
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+}
+
 tasks.withType(JavaCompile).configureEach { options.release = 25 }

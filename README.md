@@ -1,35 +1,94 @@
 # Aptab Mod Control
 
-Starter project for a global control dashboard and Fabric companion client.
+Web dashboard, control server and Fabric companion mod for switching supported mods on connected Minecraft clients.
+Created by Arthur Aptabgamer.
 
-## Important integration boundary
-The uploaded `stablefps` JAR is a client-side Fabric mod. A website cannot safely unload or disable an arbitrary mod in a running Minecraft client. This project registers `stablefps` as the first managed mod and provides a secure control channel, but its **runtime feature adapter is intentionally pending** until Stable FPS exposes safe configuration hooks or its source is integrated. The companion reports `adapter_ready: false`; the dashboard must not claim that Stable FPS has been switched off until an adapter actually applies the change.
+| Folder | What it is |
+|---|---|
+| `web/` | Dashboard (HTML, CSS, JavaScript) |
+| `server/` | Node.js + Express + WebSocket API, JSON storage |
+| `aptab-mod-control-starter/` | Fabric companion mod for Minecraft 26.2, Java 25 |
 
-For mods without runtime toggles, use a restart-required policy (e.g. update a managed config for the next launch) rather than pretending to hot-unload them.
+## Aptabgamer and `stablefps`
+The dashboard mod is **Aptabgamer** (ID `aptabgamer`). The JAR's own `fabric.mod.json` still says
+**`stablefps`** ("Stable FPS", 26.2-22); the JAR has not been modified. The registry stores both, and
+old `stablefps` API calls and `data.json` files still work.
 
-## Contents
-- `web/`: lightweight dashboard UI
-- `server/`: Node.js REST + WebSocket service with JSON persistence
-- `fabric-companion/`: Fabric 26.2 / Java 25 companion mod scaffold
+## What the switches really do
+- **Aptabgamer OFF:** active modules and the HUD are disabled live and remembered. The mod itself (always-on
+  patches, menus, commands) stays loaded until the player removes the JAR and restarts. The dashboard shows
+  "Modules off, mod still loaded", not "Applied".
+- **Aptabgamer ON:** the remembered modules and HUD are restored.
+- **Global OFF:** every mod is treated as OFF; individual switches keep their settings.
+- **Other registered mods:** no adapter exists, so the dashboard shows "No adapter" and nothing changes in game.
+- A mod shows "Applied" only after every online client confirms the current setting.
 
-## Run the server locally
-1. Install Node.js 20+.
-2. In `server/`, run `npm install`.
-3. Set `ADMIN_TOKEN` to a long random secret.
-4. Run `npm start`.
-5. Open `http://localhost:3000`.
+## Run locally (Node.js 20+)
+```bash
+cd server
+npm install
+export ADMIN_TOKEN=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+echo $ADMIN_TOKEN          # you sign in with this
+npm start                  # http://localhost:3000
+npm test
+```
+PowerShell: `$env:ADMIN_TOKEN = "<random text, 32+ characters>"; npm start`
 
-The server binds to `0.0.0.0`; put it behind HTTPS when deployed. Do not expose the admin token in frontend code. This starter uses bearer-token admin authentication for API calls; for a public production deployment, add proper user accounts, hashed passwords, rate limiting, CSRF protections where applicable, audit retention, and managed secrets.
+| Variable | Meaning |
+|---|---|
+| `ADMIN_TOKEN` | Required, 32+ characters |
+| `CLIENT_KEY` | Recommended. Players need it to register |
+| `PORT` | Default 3000 |
+| `DATA_DIR` | Folder for `data.json` |
+| `TRUST_PROXY` | `1` behind a hosting provider's HTTPS proxy |
 
-## Registering Stable FPS
-The backend seeds:
-- display name: Stable FPS Plus
-- mod ID: `stablefps`
-- version: `26.2-22`
-- Minecraft: `26.2`
-- status: `registered_adapter_pending`
+## Deploy free on Render
+1. Push this repository to GitHub.
+2. On render.com choose **New > Blueprint** and pick the repository (`render.yaml` is used).
+3. In the service's **Environment** page, copy `ADMIN_TOKEN` and `CLIENT_KEY`.
+4. Open the service URL and sign in.
 
-The uploaded JAR is not modified by this starter. The companion mod connects to the control server and receives desired global state. It does not yet change Stable FPS internals. Implement a verified `StableFpsAdapter` against the actual mod's supported config/API before enabling real feature control.
+**Free plan limits** ([Render docs](https://render.com/docs/free)): the service sleeps after 15 minutes without traffic
+(about a minute to wake), has 750 instance hours a month, and **loses local files on every restart, redeploy or sleep**.
+That resets all switches to ON, removes mods you registered and clears logs. For settings that last, run the server on
+your own PC or a VPS with a permanent disk and set `DATA_DIR`.
 
-## Build the Fabric companion
-The Gradle project targets Java 25 and Minecraft 26.2. Confirm the Fabric Loom and Fabric API versions against the versions you install before building. The companion currently demonstrates registration, polling/WebSocket-ready architecture, and status reporting; adapter execution is deliberately a safe stub.
+## Build the companion mod
+- **GitHub:** push, open **Actions > Build and test**, download the `aptab-mod-control-client` artifact.
+- **Locally:** install JDK 25, then `cd aptab-mod-control-starter && ./gradlew build` (Windows: `gradlew.bat build`).
+  The JAR is in `build/libs/` (use the one without `-sources`).
+
+## Install for a player
+1. Put the companion JAR in `.minecraft/mods` next to the Aptabgamer (`stablefps`) JAR. Fabric Loader 0.19.3+.
+2. Start Minecraft once and close it.
+3. Edit `.minecraft/config/aptab-mod-control.json`:
+```json
+{ "enabled": true, "serverUrl": "https://your-app.onrender.com", "clientKey": "YOUR_CLIENT_KEY", "allowInsecureHttp": false }
+```
+4. Start Minecraft. The player appears under **Players**.
+
+**Tell players before they install it:** it sends their Minecraft username to your server and lets you switch their
+Aptabgamer modules on and off. `"enabled": false` or removing the JAR opts out.
+
+## API
+| Method and path | Auth | Purpose |
+|---|---|---|
+| `GET /api/health` | none | Server status |
+| `GET /api/state` | optional admin | Summary; with auth also the player list |
+| `POST /api/admin/login` / `logout` | token / session | Sessions last 12 hours |
+| `POST /api/admin/global` | admin | `{enabled}` |
+| `POST /api/admin/mods` | admin | Register `{id,name,version}` |
+| `POST` / `DELETE /api/admin/mods/:id` | admin | Switch `{enabled}` / remove |
+| `DELETE /api/admin/clients/:clientId` | admin | Forget a player record |
+| `GET /api/admin/logs?limit=100` | admin | Errors and activity (last 500) |
+| `POST /api/client/register` | client key | Returns a per-client secret |
+| `GET /api/client/:id/config` | client secret | Desired state |
+| `POST /api/client/:id/report` / `disconnect` | client secret | Status / goodbye |
+| `WS /ws` | first message `{type:"auth",...}` | Live updates |
+
+Admin and client credentials go in `Authorization: Bearer <value>`.
+
+## Breaking changes from version 0.1
+- Player names are no longer public on `/api/state`.
+- Client endpoints need the per-client secret.
+- Client IDs are no longer exposed to anonymous visitors.

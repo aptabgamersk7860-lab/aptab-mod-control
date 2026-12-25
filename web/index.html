@@ -1,25 +1,100 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aptab Mod Control</title><link rel="stylesheet" href="/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09070f">
+<title>Aptab Mod Control</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
 </head>
 <body>
-<header><div class="brand"><span class="mark">A</span><div><b>APTAB</b><small>MOD CONTROL</small></div></div><span class="pill" id="connection">Connecting…</span></header>
+<header>
+  <div class="brand"><span class="mark">A</span><div><b>APTAB</b><small>MOD CONTROL</small></div></div>
+  <div class="headright">
+    <span class="pill" id="connection" role="status">Connecting…</span>
+    <button class="ghost" id="logout" hidden>Sign out</button>
+  </div>
+</header>
+
+<nav id="tabs" aria-label="Sections">
+  <button data-tab="overview" class="active">Overview</button>
+  <button data-tab="mods">Mods</button>
+  <button data-tab="players">Players</button>
+  <button data-tab="logs">Logs</button>
+</nav>
+
 <main>
-<section class="hero"><p class="eyebrow">MINECRAFT CLIENT MANAGEMENT</p><h1>Control your mods.<br><em>Globally.</em></h1><p class="sub">One dashboard for supported mod integrations across connected players.</p></section>
-<section class="panel global">
-  <div><p class="eyebrow">GLOBAL CONTROL</p><h2 id="globalText">Loading…</h2><p class="muted" id="updated">Waiting for server state</p></div>
-  <button id="globalBtn" disabled>Loading</button>
-</section>
-<section class="stats">
- <article><small>CONNECTED PLAYERS</small><strong id="players">—</strong></article>
- <article><small>REGISTERED MODS</small><strong id="modsCount">—</strong></article>
- <article><small>ADAPTERS READY</small><strong id="ready">—</strong></article>
-</section>
-<section class="panel"><div class="sectionhead"><div><p class="eyebrow">MANAGED MODS</p><h2>Mod registry</h2></div></div><div id="modList" class="modlist">Loading…</div></section>
-<section class="panel"><p class="eyebrow">CONNECTED CLIENTS</p><h2>Player status</h2><div id="clientList" class="clientlist">No clients connected yet.</div></section>
-<section class="panel admin"><p class="eyebrow">ADMIN ACCESS</p><h2>Authorize dashboard</h2><p class="muted">Your admin token is kept in this browser tab only. Never share it.</p><div class="authrow"><input id="token" type="password" placeholder="Paste ADMIN_TOKEN"><button id="saveToken">Authorize</button></div><p class="muted" id="authMsg"></p></section>
-<p class="foot">Aptab Mod Control · Created by Arthur Aptabgamer</p>
-</main><script src="/app.js"></script>
-</body></html>
+  <section id="login" class="panel">
+    <p class="eyebrow">ADMIN ACCESS</p>
+    <h2>Sign in</h2>
+    <p class="muted">Enter your ADMIN_TOKEN to control mods and see players.</p>
+    <form id="loginForm" class="row">
+      <input id="token" type="password" placeholder="ADMIN_TOKEN" autocomplete="current-password" required aria-label="Admin token">
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="error" id="authMsg" role="alert"></p>
+  </section>
+
+  <div class="view active" id="view-overview">
+    <section class="hero">
+      <p class="eyebrow">MINECRAFT CLIENT MANAGEMENT</p>
+      <h1>Control your mods.<br><em>Globally.</em></h1>
+    </section>
+    <section class="panel global">
+      <div>
+        <p class="eyebrow">GLOBAL CONTROL</p>
+        <h2 id="globalText">Loading…</h2>
+        <p class="muted" id="updated">Waiting for server state</p>
+      </div>
+      <label class="switch big"><input type="checkbox" id="globalSwitch" disabled aria-label="Global switch"><span></span></label>
+    </section>
+    <section class="stats">
+      <article><small>CONNECTED PLAYERS</small><strong id="players">—</strong></article>
+      <article><small>REGISTERED MODS</small><strong id="modsCount">—</strong></article>
+      <article><small>MODS IN SYNC</small><strong id="synced">—</strong></article>
+      <article><small>SERVER</small><strong id="health">—</strong><span class="muted" id="uptime"></span></article>
+    </section>
+  </div>
+
+  <div class="view" id="view-mods">
+    <section class="panel">
+      <p class="eyebrow">MANAGED MODS</p>
+      <h2>Mod registry</h2>
+      <div id="modList">Loading…</div>
+    </section>
+    <section class="panel" id="addPanel" hidden>
+      <p class="eyebrow">REGISTRATION</p>
+      <h2>Register a mod</h2>
+      <p class="muted">A new mod has no adapter, so its switch is saved but not enforced in Minecraft.</p>
+      <form id="addForm" class="grid">
+        <input name="name" placeholder="Name" maxlength="64" required aria-label="Name">
+        <input name="id" placeholder="Fabric mod ID" pattern="[a-z][a-z0-9_\-]{1,63}" maxlength="64" required aria-label="Fabric mod ID">
+        <input name="version" placeholder="Version" maxlength="32" aria-label="Version">
+        <button type="submit">Register</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="view" id="view-players">
+    <section class="panel">
+      <p class="eyebrow">CONNECTED CLIENTS</p>
+      <h2>Player status</h2>
+      <div id="clientList">Sign in to see players.</div>
+    </section>
+  </div>
+
+  <div class="view" id="view-logs">
+    <section class="panel">
+      <p class="eyebrow">HISTORY</p>
+      <h2>Errors and activity</h2>
+      <label class="check"><input type="checkbox" id="errorsOnly"> Errors and warnings only</label>
+      <div id="logList">Sign in to see logs.</div>
+    </section>
+  </div>
+
+  <p class="foot">Aptab Mod Control · Created by Arthur Aptabgamer</p>
+</main>
+<div id="toast" role="alert" hidden></div>
+</body>
+</html>
