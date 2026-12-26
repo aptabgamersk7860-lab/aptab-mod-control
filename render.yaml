@@ -1,0 +1,16 @@
+# Render Blueprint. Free services lose data.json on every restart; see README.
+services:
+  - type: web
+    name: aptab-mod-control
+    runtime: node
+    plan: free
+    buildCommand: cd server && npm install
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: CLIENT_KEY
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"

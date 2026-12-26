@@ -3,16 +3,18 @@
   "id": "aptab_mod_control",
   "version": "${version}",
   "name": "Aptab Mod Control Client",
-  "description": "Connects a Fabric client to Aptab Mod Control.",
+  "description": "Connects a Fabric client to Aptab Mod Control. Sends your username to the configured control server and lets its admin switch Aptabgamer modules on or off.",
+  "authors": ["Arthur Aptabgamer"],
   "environment": "client",
   "entrypoints": {
-    "client": [
-      "com.aptab.modcontrol.AptabModControlClient"
-    ]
+    "client": ["com.aptab.modcontrol.AptabModControlClient"]
   },
   "depends": {
     "fabricloader": ">=0.19.3",
     "minecraft": "~26.2",
     "java": ">=25"
+  },
+  "suggests": {
+    "stablefps": "*"
   }
 }

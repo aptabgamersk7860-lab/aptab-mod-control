@@ -1,0 +1,44 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main, aptabgamer-v1]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Server tests
+        working-directory: server
+        run: npm install && npm test
+      - name: Companion core tests
+        working-directory: aptab-mod-control-starter
+        run: |
+          curl -fsSLo /tmp/gson.jar https://repo1.maven.org/maven2/com/google/code/gson/gson/2.13.1/gson-2.13.1.jar
+          GSON_JAR=/tmp/gson.jar bash core-tests/run.sh
+
+  mod:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Build companion mod
+        working-directory: aptab-mod-control-starter
+        run: chmod +x gradlew && ./gradlew build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aptab-mod-control-client
+          path: aptab-mod-control-starter/build/libs/*.jar
